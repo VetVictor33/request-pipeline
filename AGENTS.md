@@ -8,10 +8,10 @@ Everything in English: code, comments, docs, commits, branches and PRs.
 
 ## Branches
 
-- One branch per feature, created from an up-to-date `main`.
+- One branch per roadmap phase, created from an up-to-date `main`.
 - Name: `<type>/<short-description>`, using the commit types below. Example: `feat/idempotency-key`.
 - Never commit directly to `main`. Everything goes through a Pull Request.
-- One feature per PR. If the scope grows, open another branch.
+- One PR per phase of [docs/ROADMAP.md](docs/ROADMAP.md), always targeting `main`. No stacked PRs.
 
 ## Commits — Conventional Commits
 
@@ -42,13 +42,13 @@ Significant architecture decisions become an ADR in `docs/adr/`.
 
 Each piece of information lives in exactly one place. Everywhere else, link to it.
 
-| File | Content |
-|---|---|
-| `README.md` | Presentation: what it is, why, architecture and stack |
-| `docs/ROADMAP.md` | Phases, items and done criteria |
-| `docs/adr/` | Architecture decisions and the reasoning behind each |
-| `AGENTS.md` | Workflow rules |
-| `CLAUDE.md` | Only imports `AGENTS.md`, so Claude Code reads the rules |
+| File              | Content                                                  |
+| ----------------- | -------------------------------------------------------- |
+| `README.md`       | Presentation: what it is, why, architecture and stack    |
+| `docs/ROADMAP.md` | Phases, items and done criteria                          |
+| `docs/adr/`       | Architecture decisions and the reasoning behind each     |
+| `AGENTS.md`       | Workflow rules                                           |
+| `CLAUDE.md`       | Only imports `AGENTS.md`, so Claude Code reads the rules |
 
 - Before creating a `.md`, check whether the topic already has a home. If it does, edit that file.
 - Docs are updated in the same PR as the change that affects them.
