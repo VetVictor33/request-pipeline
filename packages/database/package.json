@@ -1,0 +1,23 @@
+{
+  "name": "@request-pipeline/database",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "migrate": "node --env-file-if-exists=../../.env dist/cli/migrate.js"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1"
+  },
+  "dependencies": {
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.23.1"
+  }
+}
