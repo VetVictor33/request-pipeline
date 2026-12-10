@@ -5,7 +5,7 @@ Check an item off in the same PR that delivers it.
 ## Phase 0 — Foundation
 
 - [x] Monorepo, linter, formatter, strict TypeScript
-- [ ] CI: build, tests and dependency scanning
+- [x] CI: build, tests and dependency scanning
 - [x] `docs/adr/` folder for architecture decision records
 
 ## Phase 1 — Ingestion API
