@@ -60,18 +60,15 @@ Planning. Phases, progress and done criteria live in [docs/ROADMAP.md](docs/ROAD
 
 ## Running locally
 
-Prerequisites: Node.js (version in [.nvmrc](.nvmrc)) and Docker with Compose v2.
+Prerequisite: Node.js (version in [.nvmrc](.nvmrc)).
 
 ```sh
-cp .env.example .env    # optional: compose falls back to the same local defaults
 npm ci
-npm run compose:up      # postgres, postgres-logs, rabbitmq, redis, localstack (SQS)
 npm run build
 npm test
-npm run compose:down
 ```
 
-Other scripts (`lint`, `typecheck`, `format`) are listed in [package.json](package.json).
+Other scripts (`lint`, `format`) are listed in [package.json](package.json).
 
 ## Documentation
 

@@ -36,6 +36,7 @@ Significant architecture decisions become an ADR in `docs/adr/`.
 
 - Every dependency is declared in the `package.json` of the package that uses it: `dependencies` for runtime, `devDependencies` for everything else.
 - Nothing installed globally. Tools (lint, test, migrations, k6, etc.) run through `npm run` scripts.
+- YAGNI: a dependency, package, app, folder or Compose service is added in the PR that first uses it. No empty placeholders.
 - The lockfile is committed. Every new dependency is justified in the PR.
 
 ## Documentation — no redundancy

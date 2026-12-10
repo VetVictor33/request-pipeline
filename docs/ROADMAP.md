@@ -5,12 +5,12 @@ Check an item off in the same PR that delivers it.
 ## Phase 0 — Foundation
 
 - [x] Monorepo, linter, formatter, strict TypeScript
-- [ ] Docker Compose with every service
 - [ ] CI: build, tests and dependency scanning
 - [x] `docs/adr/` folder for architecture decision records
 
 ## Phase 1 — Ingestion API
 
+- [ ] Docker Compose for local dependencies (PostgreSQL, Redis)
 - [ ] OpenAPI contract and schema validation (Zod)
 - [ ] Authentication (OAuth2 client credentials / JWT)
 - [ ] Idempotency via `Idempotency-Key`, with stored response

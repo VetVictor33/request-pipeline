@@ -1,14 +1,4 @@
 {
   "files": [],
-  "references": [
-    { "path": "packages/domain" },
-    { "path": "packages/config" },
-    { "path": "packages/database" },
-    { "path": "packages/messaging" },
-    { "path": "packages/observability" },
-    { "path": "apps/api" },
-    { "path": "apps/relay" },
-    { "path": "apps/worker" },
-    { "path": "apps/notifier" }
-  ]
+  "references": [{ "path": "packages/domain" }]
 }
