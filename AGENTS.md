@@ -1,56 +1,60 @@
 # AGENTS.md
 
-Regras de trabalho para pessoas e agentes de IA neste repositório. Contexto do projeto: [README](README.md). Plano e progresso: [docs/ROADMAP.md](docs/ROADMAP.md).
+Working rules for people and AI agents in this repository. Project context: [README](README.md). Plan and progress: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Language
+
+Everything in English: code, comments, docs, commits, branches and PRs.
 
 ## Branches
 
-- Uma branch por feature, criada a partir da `main` atualizada.
-- Nome: `<tipo>/<descricao-curta>`, usando os tipos de commit abaixo. Exemplo: `feat/idempotency-key`.
-- Nunca commitar direto na `main`. Tudo entra por Pull Request.
-- Uma feature por PR. Se o escopo crescer, abra outra branch.
+- One branch per feature, created from an up-to-date `main`.
+- Name: `<type>/<short-description>`, using the commit types below. Example: `feat/idempotency-key`.
+- Never commit directly to `main`. Everything goes through a Pull Request.
+- One feature per PR. If the scope grows, open another branch.
 
 ## Commits — Conventional Commits
 
-Formato: `<tipo>(<escopo opcional>): <descrição>`
+Format: `<type>(<optional scope>): <description>`
 
-- **Tipos:** `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
-- **Descrição:** em português, no imperativo, minúscula, sem ponto final e com até 72 caracteres. Exemplo: `feat(api): adiciona validação de Idempotency-Key`.
-- **Breaking change:** `!` depois do tipo (`feat(api)!: ...`) e rodapé `BREAKING CHANGE: <detalhe>`.
-- Commits pequenos e atômicos: cada um compila e passa nos testes.
+- **Types:** `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
+- **Description:** imperative mood, lowercase, no trailing period, up to 72 characters. Example: `feat(api): add Idempotency-Key validation`.
+- **Breaking change:** `!` after the type (`feat(api)!: ...`) and a `BREAKING CHANGE: <details>` footer.
+- Small, atomic commits: each one builds and passes the tests.
 
-## Arquitetura — SOLID
+## Architecture — SOLID
 
-- **S:** cada módulo ou classe tem um único motivo para mudar.
-- **O:** estenda por novas implementações, não editando código estável.
-- **L:** qualquer implementação de uma interface pode substituir outra sem quebrar quem a usa (ex.: `RabbitMqBroker` e `SqsBroker`).
-- **I:** interfaces pequenas e específicas. Nada de interfaces "faz-tudo".
-- **D:** o domínio depende de abstrações (ports). Infra (banco, broker, HTTP) implementa essas abstrações como adapters e é injetada. O domínio nunca importa infra.
+- **S:** each module or class has a single reason to change.
+- **O:** extend through new implementations, not by editing stable code.
+- **L:** any implementation of an interface can replace another without breaking its callers (e.g. `RabbitMqBroker` and `SqsBroker`).
+- **I:** small, focused interfaces. No do-everything interfaces.
+- **D:** the domain depends on abstractions (ports). Infra (database, broker, HTTP) implements them as adapters and is injected. The domain never imports infra.
 
-Decisões de arquitetura relevantes viram um ADR em `docs/adr/`.
+Significant architecture decisions become an ADR in `docs/adr/`.
 
-## Dependências
+## Dependencies
 
-- Toda dependência é declarada no `package.json` do pacote que a usa: `dependencies` para runtime, `devDependencies` para o resto.
-- Nada instalado globalmente. Ferramentas (lint, test, migrations, k6 etc.) rodam por scripts `npm run`.
-- O lockfile é commitado. Toda nova dependência é justificada no PR.
+- Every dependency is declared in the `package.json` of the package that uses it: `dependencies` for runtime, `devDependencies` for everything else.
+- Nothing installed globally. Tools (lint, test, migrations, k6, etc.) run through `npm run` scripts.
+- The lockfile is committed. Every new dependency is justified in the PR.
 
-## Documentação — sem redundância
+## Documentation — no redundancy
 
-Cada informação vive em um único lugar. Nos outros, use um link.
+Each piece of information lives in exactly one place. Everywhere else, link to it.
 
-| Arquivo | Conteúdo |
+| File | Content |
 |---|---|
-| `README.md` | Apresentação: o que é, por quê, arquitetura e stack |
-| `docs/ROADMAP.md` | Fases, itens e critérios de pronto |
-| `docs/adr/` | Decisões de arquitetura e o motivo de cada uma |
-| `AGENTS.md` | Regras de workflow |
-| `CLAUDE.md` | Só importa o `AGENTS.md`, para o Claude Code ler as regras |
+| `README.md` | Presentation: what it is, why, architecture and stack |
+| `docs/ROADMAP.md` | Phases, items and done criteria |
+| `docs/adr/` | Architecture decisions and the reasoning behind each |
+| `AGENTS.md` | Workflow rules |
+| `CLAUDE.md` | Only imports `AGENTS.md`, so Claude Code reads the rules |
 
-- Antes de criar um `.md`, confira se o assunto já tem lugar. Se tiver, edite o existente.
-- A documentação é atualizada no mesmo PR da mudança que a afeta.
+- Before creating a `.md`, check whether the topic already has a home. If it does, edit that file.
+- Docs are updated in the same PR as the change that affects them.
 
-## Antes de abrir o PR
+## Before opening a PR
 
-- Lint, testes e build passando.
-- Item correspondente marcado em `docs/ROADMAP.md`.
-- Descrição do PR: o que muda, por quê e como foi testado.
+- Lint, tests and build passing.
+- Matching item checked off in `docs/ROADMAP.md`.
+- PR description: what changes, why, and how it was tested.
