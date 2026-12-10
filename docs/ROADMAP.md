@@ -10,16 +10,17 @@ Check an item off in the same PR that delivers it.
 
 ## Phase 1 — Ingestion API
 
-- [ ] Docker Compose for local dependencies (PostgreSQL, Redis)
-- [ ] OpenAPI contract and schema validation (Zod)
-- [ ] Authentication (OAuth2 client credentials / JWT)
-- [ ] Idempotency via `Idempotency-Key`, with stored response
-- [ ] Transactional outbox
-- [ ] Rate limiting and backpressure (`429` / `503`)
+- [x] Docker Compose for local dependencies (PostgreSQL, Redis)
+- [x] OpenAPI contract and schema validation (Zod)
+- [x] Authentication (OAuth2 client credentials / JWT)
+- [x] Idempotency via `Idempotency-Key`, with stored response
+- [x] Transactional outbox
+- [x] Rate limiting and backpressure (`429` / `503`)
 
 ## Phase 2 — Messaging
 
 - [ ] Outbox relay → broker
+- [ ] Backpressure on outbox backlog (`503`)
 - [ ] Workers with manual ack and prefetch
 - [ ] Retry with exponential backoff and jitter
 - [ ] DLQ and reprocessing tool

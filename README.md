@@ -56,19 +56,25 @@ Messaging and queues · idempotency · transactions and concurrency · sagas · 
 
 ## Status
 
-Planning. Phases, progress and done criteria live in [docs/ROADMAP.md](docs/ROADMAP.md).
+In development. Phases, progress and done criteria live in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Running locally
 
-Prerequisite: Node.js (version in [.nvmrc](.nvmrc)).
+Prerequisites: Node.js (version in [.nvmrc](.nvmrc)) and Docker with Compose v2.
 
 ```sh
+cp .env.example .env
 npm ci
 npm run build
-npm test
+npm run compose:up      # PostgreSQL and Redis
+npm run db:migrate
+npm run client:create -w @request-pipeline/api -- "my client"   # prints client id and secret
+npm start -w @request-pipeline/api                               # http://localhost:3000
+npm test                # unit and integration tests (integration tests need Docker)
 ```
 
-Other scripts (`lint`, `format`) are listed in [package.json](package.json).
+The API contract is served at `GET /openapi.json`. Other scripts are listed in
+[package.json](package.json).
 
 ## Documentation
 
