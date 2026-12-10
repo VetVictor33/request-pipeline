@@ -3,12 +3,14 @@
 Check an item off in the same PR that delivers it.
 
 ## Phase 0 — Foundation
-- [ ] Monorepo, linter, formatter, strict TypeScript
-- [ ] Docker Compose with every service
+
+- [x] Monorepo, linter, formatter, strict TypeScript
 - [ ] CI: build, tests and dependency scanning
-- [ ] `docs/adr/` folder for architecture decision records
+- [x] `docs/adr/` folder for architecture decision records
 
 ## Phase 1 — Ingestion API
+
+- [ ] Docker Compose for local dependencies (PostgreSQL, Redis)
 - [ ] OpenAPI contract and schema validation (Zod)
 - [ ] Authentication (OAuth2 client credentials / JWT)
 - [ ] Idempotency via `Idempotency-Key`, with stored response
@@ -16,6 +18,7 @@ Check an item off in the same PR that delivers it.
 - [ ] Rate limiting and backpressure (`429` / `503`)
 
 ## Phase 2 — Messaging
+
 - [ ] Outbox relay → broker
 - [ ] Workers with manual ack and prefetch
 - [ ] Retry with exponential backoff and jitter
@@ -24,6 +27,7 @@ Check an item off in the same PR that delivers it.
 - [ ] Message schema versioning
 
 ## Phase 3 — Transactional processing
+
 - [ ] Transactions and isolation levels, with concurrency tests
 - [ ] Optimistic and pessimistic locking
 - [ ] Idempotent consumer (inbox table)
@@ -31,23 +35,27 @@ Check an item off in the same PR that delivers it.
 - [ ] Versioned migrations
 
 ## Phase 4 — Client notification
+
 - [ ] Webhook with HMAC signature and timestamp (replay protection)
 - [ ] Dedicated retries and DLQ
 - [ ] Status endpoint as a fallback
 
 ## Phase 5 — Logs and audit
+
 - [ ] Structured (JSON) logs with `correlationId`
 - [ ] Dedicated log database: errors, masked payloads and stack traces
 - [ ] Append-only, tamper-evident audit trail (hash chain)
 - [ ] PII masking in logs and retention policy
 
 ## Phase 6 — Observability
+
 - [ ] Distributed tracing (OpenTelemetry) from API to webhook
 - [ ] RED/USE metrics, queue depth and consumer lag
 - [ ] Grafana dashboards
 - [ ] SLOs (availability, end-to-end p99 latency) and alerts
 
 ## Phase 7 — Security
+
 - [ ] TLS everywhere and mTLS between services
 - [ ] Encryption at rest (KMS) and field-level encryption for sensitive data
 - [ ] Secrets in Secrets Manager (nothing in code or `.env`)
@@ -56,18 +64,21 @@ Check an item off in the same PR that delivers it.
 - [ ] LGPD requirements: data minimization, retention and anonymization
 
 ## Phase 8 — Load and performance
+
 - [ ] k6 scenarios: load, stress, spike and soak
 - [ ] Throughput and latency baseline (p50/p95/p99)
 - [ ] Find and fix bottlenecks (connection pool, indexes, prefetch)
 - [ ] Results report in `docs/benchmarks/`
 
 ## Phase 9 — Resilience
+
 - [ ] Circuit breaker, timeouts and bulkhead
 - [ ] Chaos tests: kill worker, broker and database mid-processing
 - [ ] Prove that no request is lost and none is duplicated
 - [ ] Graceful shutdown
 
 ## Phase 10 — Cloud (AWS + Terraform)
+
 - [ ] Terraform modules: VPC, ECS Fargate, RDS Multi-AZ, SQS, ElastiCache, KMS and Secrets Manager
 - [ ] Remote state and `dev`/`prod` environments
 - [ ] Autoscaling on queue depth

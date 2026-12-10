@@ -4,13 +4,13 @@ Case study: a distributed system that receives a high volume of requests, queues
 
 ## Requirements that drive the architecture
 
-| # | Requirement | Architectural consequence |
-|---|---|---|
-| 1 | **Distributed** | Independent, stateless services, scaled horizontally and connected through messaging |
-| 2 | **Must not fail** | No single point of failure: retries, DLQ, circuit breaker, multi-AZ and graceful degradation |
-| 3 | **Every request must be processed** | Persist before ACK, transactional outbox, at-least-once delivery and idempotent consumers |
-| 4 | **Logs record everything** | Structured logs with correlation ID, dedicated log database and append-only audit trail |
-| 5 | **Sensitive data** | Security pillars: confidentiality, integrity, availability, authenticity and non-repudiation. LGPD (Brazilian data protection law) compliance |
+| #   | Requirement                         | Architectural consequence                                                                                                                     |
+| --- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Distributed**                     | Independent, stateless services, scaled horizontally and connected through messaging                                                          |
+| 2   | **Must not fail**                   | No single point of failure: retries, DLQ, circuit breaker, multi-AZ and graceful degradation                                                  |
+| 3   | **Every request must be processed** | Persist before ACK, transactional outbox, at-least-once delivery and idempotent consumers                                                     |
+| 4   | **Logs record everything**          | Structured logs with correlation ID, dedicated log database and append-only audit trail                                                       |
+| 5   | **Sensitive data**                  | Security pillars: confidentiality, integrity, availability, authenticity and non-repudiation. LGPD (Brazilian data protection law) compliance |
 
 ## Architecture
 
@@ -31,6 +31,7 @@ flowchart LR
 ```
 
 ### Request flow
+
 1. The client sends the request with an `Idempotency-Key`.
 2. The API authenticates, validates the schema and writes the request **and** the outbox event **in the same transaction**.
 3. The API returns `202 Accepted` with the `requestId` (status available at `GET /requests/{id}`).
@@ -57,8 +58,20 @@ Messaging and queues · idempotency · transactions and concurrency · sagas · 
 
 Planning. Phases, progress and done criteria live in [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Running locally
+
+Prerequisite: Node.js (version in [.nvmrc](.nvmrc)).
+
+```sh
+npm ci
+npm run build
+npm test
+```
+
+Other scripts (`lint`, `format`) are listed in [package.json](package.json).
+
 ## Documentation
 
 - [docs/ROADMAP.md](docs/ROADMAP.md): plan and progress
 - [AGENTS.md](AGENTS.md): contribution workflow (branches, commits, architecture)
-- `docs/adr/`: architecture decision records (from Phase 0 on)
+- [docs/adr/](docs/adr/): architecture decision records
