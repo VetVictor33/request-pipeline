@@ -12,7 +12,9 @@ const name = z
   .parse(process.argv[2], { error: () => 'Usage: client:create <name>' });
 const databaseUrl = z.url().parse(process.env['DATABASE_URL']);
 
-const pool = createPool(databaseUrl);
+const pool = createPool(databaseUrl, (error) => {
+  console.error(error);
+});
 try {
   const credentials = await new RegisterClient(
     new PgClientRepository(pool),

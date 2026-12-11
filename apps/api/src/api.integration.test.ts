@@ -74,7 +74,7 @@ beforeAll(async () => {
     new RedisContainer('redis:8.12-alpine').start(),
   ]);
   await migrate(postgres.getConnectionUri());
-  pool = createPool(postgres.getConnectionUri());
+  pool = createPool(postgres.getConnectionUri(), () => undefined);
 }, 180_000);
 
 afterAll(async () => {
@@ -176,5 +176,14 @@ describe('ingestion API', () => {
     expect(statuses).toEqual([202, 202, 429]);
     const limited = await submit(app, token, 'r4');
     expect(Number(limited.headers['retry-after'])).toBeGreaterThanOrEqual(1);
+  });
+
+  it('sheds load with 503 when the outbox backlog is too large', async () => {
+    const app = await startApi({ OUTBOX_MAX_BACKLOG: '1', OUTBOX_BACKLOG_SAMPLE_MS: '50' });
+    const token = await accessToken(app, await registerClient('backlog'));
+    // Earlier tests left unpublished events (no relay runs here), so the backlog is over 1.
+    await expect
+      .poll(async () => (await submit(app, token, 'backlog-1')).statusCode, { timeout: 2000 })
+      .toBe(503);
   });
 });

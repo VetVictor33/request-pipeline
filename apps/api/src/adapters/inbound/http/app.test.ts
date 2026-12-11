@@ -32,6 +32,7 @@ const tokens: TokenService = {
 
 interface Overrides {
   capacity?: CapacityProbe;
+  ingestionCapacity?: CapacityProbe;
   store?: InMemoryIngestionStore;
   rateLimitRedis?: Redis;
   rateLimitMax?: number;
@@ -49,6 +50,7 @@ async function build(overrides: Overrides = {}): Promise<FastifyInstance> {
       issueToken: new IssueToken(clients, hasher, tokens),
       tokens,
       capacity: overrides.capacity ?? { isOverloaded: () => false },
+      ingestionCapacity: overrides.ingestionCapacity ?? { isOverloaded: () => false },
       ...(overrides.rateLimitRedis ? { rateLimitRedis: overrides.rateLimitRedis } : {}),
     },
     {
@@ -188,6 +190,23 @@ describe('backpressure', () => {
     expect(response.statusCode).toBe(503);
     expect(response.headers['retry-after']).toBe('1');
     expect((await instance.inject({ url: '/health' })).statusCode).toBe(200);
+  });
+
+  it('refuses only new submissions when the pipeline is backed up', async () => {
+    const store = new InMemoryIngestionStore();
+    const instance = await build({ store });
+    const { requestId } = (await submit(instance)).json<{ requestId: string }>();
+    await instance.close();
+
+    const backedUp = await build({ store, ingestionCapacity: { isOverloaded: () => true } });
+    const refused = await submit(backedUp, { 'idempotency-key': 'k2' });
+    expect(refused.statusCode).toBe(503);
+    expect(refused.headers['retry-after']).toBe('1');
+    const status = await backedUp.inject({
+      url: `/requests/${requestId}`,
+      headers: { authorization: 'Bearer token-client-a' },
+    });
+    expect(status.statusCode).toBe(200);
   });
 
   it('returns 503 when a dependency is unavailable', async () => {

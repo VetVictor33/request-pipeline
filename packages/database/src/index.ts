@@ -11,8 +11,19 @@ export interface PoolOptions {
   connectionTimeoutMillis?: number;
 }
 
-export function createPool(connectionString: string, options: PoolOptions = {}): pg.Pool {
-  return new pg.Pool({ connectionString, ...options });
+/**
+ * Creates a connection pool. `onIdleError` receives errors from idle connections (e.g. the database
+ * restarted); the pool drops those connections and opens new ones on demand. Without a listener,
+ * Node would treat the error as unhandled and crash the process.
+ */
+export function createPool(
+  connectionString: string,
+  onIdleError: (error: Error) => void,
+  options: PoolOptions = {},
+): pg.Pool {
+  const pool = new pg.Pool({ connectionString, ...options });
+  pool.on('error', onIdleError);
+  return pool;
 }
 
 /** Thrown when no database connection can be obtained (pool exhausted or database down). */

@@ -5,6 +5,7 @@ import { buildHttpApp } from './adapters/inbound/http/app.js';
 import { PgClientRepository } from './adapters/outbound/postgres/pg-client-repository.js';
 import { PgIngestionStore } from './adapters/outbound/postgres/pg-ingestion-store.js';
 import { PgRequestReader } from './adapters/outbound/postgres/pg-request-reader.js';
+import { OutboxBacklogProbe } from './adapters/outbound/postgres/outbox-backlog-probe.js';
 import { PoolCapacityProbe } from './adapters/outbound/postgres/pool-capacity-probe.js';
 import { JwtTokenService } from './adapters/outbound/security/jwt-token-service.js';
 import { ScryptSecretHasher } from './adapters/outbound/security/scrypt-secret-hasher.js';
@@ -17,10 +18,17 @@ const TOKEN_ISSUER = 'request-pipeline-api';
 
 /** Wires adapters into use cases. Closing the returned app also closes its connections. */
 export async function composeApi(config: Config): Promise<FastifyInstance> {
-  const pool = createPool(config.DATABASE_URL, {
-    max: config.DB_POOL_MAX,
-    connectionTimeoutMillis: config.DB_CONNECTION_TIMEOUT_MS,
-  });
+  // The pool only connects on first use, after `app` exists, so the handler can log through it.
+  const pool = createPool(
+    config.DATABASE_URL,
+    (error) => {
+      app.log.warn({ err: error }, 'idle database connection failed');
+    },
+    {
+      max: config.DB_POOL_MAX,
+      connectionTimeoutMillis: config.DB_CONNECTION_TIMEOUT_MS,
+    },
+  );
   // Fail fast instead of queueing commands while Redis is unreachable; the rate limiter fails open.
   const redis = new Redis(config.REDIS_URL, {
     enableOfflineQueue: false,
@@ -36,13 +44,24 @@ export async function composeApi(config: Config): Promise<FastifyInstance> {
     ttlSeconds: config.TOKEN_TTL_SECONDS,
   });
 
+  const poolProbe = new PoolCapacityProbe(pool, config.DB_POOL_MAX_WAITING);
+  const backlogProbe = new OutboxBacklogProbe(
+    pool,
+    config.OUTBOX_MAX_BACKLOG,
+    config.OUTBOX_BACKLOG_SAMPLE_MS,
+    (error) => {
+      app.log.warn({ err: error }, 'outbox backlog check failed');
+    },
+  );
+
   const app = await buildHttpApp(
     {
       submitRequest: new SubmitRequest(new PgIngestionStore(pool)),
       getRequestStatus: new GetRequestStatus(new PgRequestReader(pool)),
       issueToken: new IssueToken(new PgClientRepository(pool), new ScryptSecretHasher(), tokens),
       tokens,
-      capacity: new PoolCapacityProbe(pool, config.DB_POOL_MAX_WAITING),
+      capacity: poolProbe,
+      ingestionCapacity: backlogProbe,
       rateLimitRedis: redis,
     },
     {
@@ -58,7 +77,9 @@ export async function composeApi(config: Config): Promise<FastifyInstance> {
   redis.on('error', (error) => {
     app.log.warn({ err: error }, 'redis connection error');
   });
+  backlogProbe.start();
   app.addHook('onClose', async () => {
+    backlogProbe.stop();
     redis.disconnect();
     await pool.end();
   });

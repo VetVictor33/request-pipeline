@@ -66,15 +66,21 @@ Prerequisites: Node.js (version in [.nvmrc](.nvmrc)) and Docker with Compose v2.
 cp .env.example .env
 npm ci
 npm run build
-npm run compose:up      # PostgreSQL and Redis
+npm run compose:up      # PostgreSQL, Redis and RabbitMQ
 npm run db:migrate
 npm run client:create -w @request-pipeline/api -- "my client"   # prints client id and secret
-npm start -w @request-pipeline/api                               # http://localhost:3000
-npm test                # unit and integration tests (integration tests need Docker)
+npm start -w @request-pipeline/api      # http://localhost:3000
+npm start -w @request-pipeline/relay    # outbox → RabbitMQ
+npm start -w @request-pipeline/worker   # RabbitMQ → processing
+npm test                # unit, integration and end-to-end tests (need Docker and a build)
 ```
 
-The API contract is served at `GET /openapi.json`. Other scripts are listed in
-[package.json](package.json).
+- API contract: `GET /openapi.json`.
+- RabbitMQ management UI: http://localhost:15672 (credentials in `.env`).
+- Dead-letter queue: `npm run dlq -w @request-pipeline/worker -- list`, then `replay --all` or
+  `replay <messageId>`.
+
+Other scripts are listed in [package.json](package.json).
 
 ## Documentation
 

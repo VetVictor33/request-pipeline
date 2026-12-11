@@ -14,7 +14,8 @@ the code.
   (`apps/*/src/adapters/outbound/postgres/`) and implement the application's ports.
 - **`@request-pipeline/database`** holds what every service shares: pool creation, `withTransaction`
   (commit on success, rollback on error, broken connections destroyed instead of reused),
-  `withConnection`, and the migrations. A failure to get a connection becomes
+  `withConnection`, and the migrations. `createPool` requires a handler for errors on idle
+  connections (e.g. a database restart); without one, Node treats them as unhandled and crashes. A failure to get a connection becomes
   `DatabaseUnavailableError`, which the API maps to `503`.
 - **Plain SQL migrations run by `node-pg-migrate`,** one file per migration with `-- Up Migration` and
   `-- Down Migration` sections. They run through `npm run db:migrate` or `migrate()`, which the

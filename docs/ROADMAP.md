@@ -19,13 +19,13 @@ Check an item off in the same PR that delivers it.
 
 ## Phase 2 — Messaging
 
-- [ ] Outbox relay → broker
-- [ ] Backpressure on outbox backlog (`503`)
-- [ ] Workers with manual ack and prefetch
-- [ ] Retry with exponential backoff and jitter
-- [ ] DLQ and reprocessing tool
-- [ ] Ordering guarantees where needed (partition key)
-- [ ] Message schema versioning
+- [x] Outbox relay → broker
+- [x] Backpressure on outbox backlog (`503`)
+- [x] Workers with manual ack and prefetch
+- [x] Retry with exponential backoff and jitter
+- [x] DLQ and reprocessing tool
+- [x] Ordering guarantees where needed (partition key)
+- [x] Message schema versioning
 
 ## Phase 3 — Transactional processing
 
