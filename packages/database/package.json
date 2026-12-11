@@ -13,8 +13,10 @@
     "migrate": "node --env-file-if-exists=../../.env dist/cli/migrate.js"
   },
   "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.2",
     "@types/node": "^26.6.12",
-    "@types/pg": "^8.23.1"
+    "@types/pg": "^8.23.1",
+    "testcontainers": "^12.2.2"
   },
   "dependencies": {
     "node-pg-migrate": "^9.0.1",

@@ -1,6 +1,8 @@
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import type { GetRequestStatus } from '../../../application/get-request-status.js';
+import type { CapacityProbe } from '../../../application/ports.js';
 import type { SubmitRequest } from '../../../application/submit-request.js';
+import { backpressure } from './hooks.js';
 import { problem, sendProblem } from './problem.js';
 import {
   acceptedResponse,
@@ -16,11 +18,13 @@ const security = [{ bearerAuth: [] }];
 export function requestRoutes(
   submitRequest: SubmitRequest,
   getRequestStatus: GetRequestStatus,
+  ingestionCapacity: CapacityProbe,
 ): FastifyPluginCallbackZod {
   return (app, _options, done) => {
     app.post(
       '/requests',
       {
+        onRequest: backpressure(ingestionCapacity),
         schema: {
           summary: 'Submit a request for asynchronous processing',
           tags: ['requests'],

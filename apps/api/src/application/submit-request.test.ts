@@ -19,7 +19,10 @@ describe('SubmitRequest', () => {
     if (result.outcome !== 'accepted') return;
     expect(store.requests.get(result.response.requestId)?.status).toBe('received');
     expect(store.outbox).toEqual([
-      expect.objectContaining({ type: 'request.received', requestId: result.response.requestId }),
+      expect.objectContaining({
+        type: 'request.received.v1',
+        requestId: result.response.requestId,
+      }),
     ]);
   });
 

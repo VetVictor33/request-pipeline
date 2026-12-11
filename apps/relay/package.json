@@ -1,0 +1,21 @@
+{
+  "name": "@request-pipeline/relay",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=../../.env dist/main.js"
+  },
+  "dependencies": {
+    "@request-pipeline/config": "^0.0.0",
+    "@request-pipeline/database": "^0.0.0",
+    "@request-pipeline/messaging": "^0.0.0",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.2",
+    "@types/node": "^26.6.12",
+    "testcontainers": "^12.2.2"
+  }
+}

@@ -26,7 +26,10 @@ export interface HttpDependencies {
   readonly getRequestStatus: GetRequestStatus;
   readonly issueToken: IssueToken;
   readonly tokens: TokenService;
+  /** Overload of shared resources (database pool); applies to every route except /health. */
   readonly capacity: CapacityProbe;
+  /** Overload of the pipeline behind the API (outbox backlog); applies only to new submissions. */
+  readonly ingestionCapacity: CapacityProbe;
   /** Shared rate limit counters. Without it, counters are in memory (single instance only). */
   readonly rateLimitRedis?: Redis;
 }
@@ -110,7 +113,9 @@ export async function buildHttpApp(
         skipOnError: true,
         ...(deps.rateLimitRedis ? { redis: deps.rateLimitRedis } : {}),
       });
-      await protectedScope.register(requestRoutes(deps.submitRequest, deps.getRequestStatus));
+      await protectedScope.register(
+        requestRoutes(deps.submitRequest, deps.getRequestStatus, deps.ingestionCapacity),
+      );
     });
   });
 

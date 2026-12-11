@@ -1,0 +1,14 @@
+{
+  "name": "@request-pipeline/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@request-pipeline/database": "^0.0.0",
+    "@testcontainers/postgresql": "^12.2.2",
+    "@testcontainers/rabbitmq": "^12.2.2",
+    "@testcontainers/redis": "^12.2.2",
+    "@types/node": "^26.6.12",
+    "testcontainers": "^12.2.2"
+  }
+}

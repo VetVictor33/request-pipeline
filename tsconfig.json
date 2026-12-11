@@ -1,8 +1,29 @@
 {
   "files": [],
   "references": [
-    { "path": "packages/domain" },
-    { "path": "packages/database" },
-    { "path": "apps/api" }
+    {
+      "path": "packages/domain"
+    },
+    {
+      "path": "packages/config"
+    },
+    {
+      "path": "packages/database"
+    },
+    {
+      "path": "packages/messaging"
+    },
+    {
+      "path": "apps/api"
+    },
+    {
+      "path": "apps/relay"
+    },
+    {
+      "path": "apps/worker"
+    },
+    {
+      "path": "tests/e2e"
+    }
   ]
 }

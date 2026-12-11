@@ -18,7 +18,8 @@ export interface IngestedRequest {
   readonly updatedAt: Date;
 }
 
-export const REQUEST_RECEIVED = 'request.received';
+/** Event types carry their schema version; a breaking change to the data means a new version. */
+export const REQUEST_RECEIVED = 'request.received.v1';
 
 /** Outbox event written in the same transaction as the request it announces. */
 export interface RequestReceivedEvent {
