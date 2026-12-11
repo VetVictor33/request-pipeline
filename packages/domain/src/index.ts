@@ -5,3 +5,24 @@ export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 export function isRequestStatus(value: string): value is RequestStatus {
   return (REQUEST_STATUSES as readonly string[]).includes(value);
 }
+
+/** A request accepted by the API, to be processed asynchronously. */
+export interface IngestedRequest {
+  readonly id: string;
+  readonly clientId: string;
+  readonly type: string;
+  readonly payload: Readonly<Record<string, unknown>>;
+  readonly callbackUrl: string;
+  readonly status: RequestStatus;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+export const REQUEST_RECEIVED = 'request.received';
+
+/** Outbox event written in the same transaction as the request it announces. */
+export interface RequestReceivedEvent {
+  readonly id: string;
+  readonly type: typeof REQUEST_RECEIVED;
+  readonly requestId: string;
+}

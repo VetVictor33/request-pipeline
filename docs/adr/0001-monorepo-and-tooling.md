@@ -28,5 +28,4 @@ uses it (see the YAGNI rule in [AGENTS.md](../../AGENTS.md)).
 ## Consequences
 
 - Each package declares its own dependencies; the root only holds workspace-wide dev tooling.
-- Choices for later phases (database access, broker, local infrastructure, integration tests) get
-  their own ADRs when they are made.
+- Choices for later phases get their own ADRs when they are made.

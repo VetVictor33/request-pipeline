@@ -10,16 +10,17 @@ Check an item off in the same PR that delivers it.
 
 ## Phase 1 — Ingestion API
 
-- [ ] Docker Compose for local dependencies (PostgreSQL, Redis)
-- [ ] OpenAPI contract and schema validation (Zod)
-- [ ] Authentication (OAuth2 client credentials / JWT)
-- [ ] Idempotency via `Idempotency-Key`, with stored response
-- [ ] Transactional outbox
-- [ ] Rate limiting and backpressure (`429` / `503`)
+- [x] Docker Compose for local dependencies (PostgreSQL, Redis)
+- [x] OpenAPI contract and schema validation (Zod)
+- [x] Authentication (OAuth2 client credentials / JWT)
+- [x] Idempotency via `Idempotency-Key`, with stored response
+- [x] Transactional outbox
+- [x] Rate limiting and backpressure (`429` / `503`)
 
 ## Phase 2 — Messaging
 
 - [ ] Outbox relay → broker
+- [ ] Backpressure on outbox backlog (`503`)
 - [ ] Workers with manual ack and prefetch
 - [ ] Retry with exponential backoff and jitter
 - [ ] DLQ and reprocessing tool
@@ -56,6 +57,7 @@ Check an item off in the same PR that delivers it.
 
 ## Phase 7 — Security
 
+- [ ] Client authentication through an identity provider (Keycloak locally, Cognito on AWS), replacing the API's own token endpoint
 - [ ] TLS everywhere and mTLS between services
 - [ ] Encryption at rest (KMS) and field-level encryption for sensitive data
 - [ ] Secrets in Secrets Manager (nothing in code or `.env`)
@@ -84,6 +86,16 @@ Check an item off in the same PR that delivers it.
 - [ ] Autoscaling on queue depth
 - [ ] Deploy pipeline with approval and rollback
 - [ ] Load tests in the cloud environment and cost analysis
+
+## Phase 11 — Control panel
+
+- [ ] Web dashboard app to inspect and operate the whole system
+- [ ] System health: status of every service and dependency
+- [ ] Usage: requests per client, status breakdown, rate-limit and backpressure hits
+- [ ] Request explorer: follow one request through every step by `correlationId`
+- [ ] Queues and DLQ: depth, consumer lag and reprocessing
+- [ ] Trigger k6 load tests and compare results
+- [ ] Access control for the dashboard itself
 
 ## Project done criteria
 
