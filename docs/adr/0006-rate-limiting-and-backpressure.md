@@ -30,4 +30,6 @@ Established Fastify plugins cover both concerns, so no custom implementation is 
 
 - Load is shed early and cheaply, before authentication and body parsing for database saturation.
 - Thresholds are initial guesses, to be tuned with the load tests of Phase 8.
-- Backpressure on outbox backlog needs the relay, so it moves to Phase 2.
+- **Outbox backlog:** when `OUTBOX_MAX_BACKLOG` events wait to be published (relay or broker
+  down), new `POST /requests` get `503`. Other routes keep working. The count is sampled every
+  `OUTBOX_BACKLOG_SAMPLE_MS` and capped at the threshold, so the query stays cheap.
