@@ -86,6 +86,16 @@ Check an item off in the same PR that delivers it.
 - [ ] Deploy pipeline with approval and rollback
 - [ ] Load tests in the cloud environment and cost analysis
 
+## Phase 11 — Control panel
+
+- [ ] Web dashboard app to inspect and operate the whole system
+- [ ] System health: status of every service and dependency
+- [ ] Usage: requests per client, status breakdown, rate-limit and backpressure hits
+- [ ] Request explorer: follow one request through every step by `correlationId`
+- [ ] Queues and DLQ: depth, consumer lag and reprocessing
+- [ ] Trigger k6 load tests and compare results
+- [ ] Access control for the dashboard itself
+
 ## Project done criteria
 
 - Zero lost and zero duplicated requests under load and chaos
