@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { Redis } from 'ioredis';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DependencyUnavailableError } from '../../../application/errors.js';
 import { GetRequestStatus } from '../../../application/get-request-status.js';
@@ -7,7 +8,6 @@ import type {
   CapacityProbe,
   Client,
   ClientRepository,
-  RateLimiter,
   SecretHasher,
   TokenService,
 } from '../../../application/ports.js';
@@ -31,9 +31,11 @@ const tokens: TokenService = {
 };
 
 interface Overrides {
-  rateLimiter?: RateLimiter;
   capacity?: CapacityProbe;
   store?: InMemoryIngestionStore;
+  rateLimitRedis?: Redis;
+  rateLimitMax?: number;
+  maxEventLoopDelayMs?: number;
 }
 
 let app: FastifyInstance | undefined;
@@ -46,12 +48,18 @@ async function build(overrides: Overrides = {}): Promise<FastifyInstance> {
       getRequestStatus: new GetRequestStatus(store),
       issueToken: new IssueToken(clients, hasher, tokens),
       tokens,
-      rateLimiter: overrides.rateLimiter ?? {
-        consume: () => Promise.resolve({ allowed: true, retryAfterSeconds: 0 }),
-      },
       capacity: overrides.capacity ?? { isOverloaded: () => false },
+      ...(overrides.rateLimitRedis ? { rateLimitRedis: overrides.rateLimitRedis } : {}),
     },
-    { logLevel: 'silent', bodyLimitBytes: 1024 },
+    {
+      logLevel: 'silent',
+      bodyLimitBytes: 1024,
+      rateLimit: { max: overrides.rateLimitMax ?? 100, windowMs: 60_000 },
+      pressure: {
+        maxEventLoopDelayMs: overrides.maxEventLoopDelayMs ?? 0,
+        maxEventLoopUtilization: 0,
+      },
+    },
   );
   return app;
 }
@@ -126,20 +134,38 @@ describe('protected routes', () => {
     expect(response.headers['content-type']).toContain('application/problem+json');
   });
 
-  it('return 429 with Retry-After when the client is over its limit', async () => {
-    const instance = await build({
-      rateLimiter: { consume: () => Promise.resolve({ allowed: false, retryAfterSeconds: 3 }) },
-    });
-    const response = await submit(instance);
-    expect(response.statusCode).toBe(429);
-    expect(response.headers['retry-after']).toBe('3');
+  it('return 429 with Retry-After once a client is over its limit', async () => {
+    const instance = await build({ rateLimitMax: 2 });
+    const statuses = [];
+    for (const key of ['a', 'b', 'c']) {
+      statuses.push((await submit(instance, { 'idempotency-key': key })).statusCode);
+    }
+    expect(statuses).toEqual([202, 202, 429]);
+
+    const limited = await submit(instance, { 'idempotency-key': 'd' });
+    expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
+    expect(limited.headers['content-type']).toContain('application/problem+json');
   });
 
-  it('let requests through when the rate limiter fails', async () => {
-    const instance = await build({
-      rateLimiter: { consume: () => Promise.reject(new Error('redis down')) },
-    });
+  it('limit each client separately', async () => {
+    const instance = await build({ rateLimitMax: 1 });
     expect((await submit(instance)).statusCode).toBe(202);
+    expect((await submit(instance, { authorization: 'Bearer token-client-b' })).statusCode).toBe(
+      202,
+    );
+  });
+
+  it('let requests through when the rate limit store is down', async () => {
+    const unreachable = new Redis({
+      port: 1,
+      lazyConnect: true,
+      enableOfflineQueue: false,
+      maxRetriesPerRequest: 0,
+    });
+    const instance = await build({ rateLimitRedis: unreachable, rateLimitMax: 1 });
+    expect((await submit(instance, { 'idempotency-key': 'x' })).statusCode).toBe(202);
+    expect((await submit(instance, { 'idempotency-key': 'y' })).statusCode).toBe(202);
+    unreachable.disconnect();
   });
 });
 
@@ -148,6 +174,20 @@ describe('backpressure', () => {
     const response = await submit(await build({ capacity: { isOverloaded: () => true } }));
     expect(response.statusCode).toBe(503);
     expect(response.headers['retry-after']).toBe('1');
+  });
+
+  it('returns 503 when the event loop is lagging, but keeps /health up', async () => {
+    const instance = await build({ maxEventLoopDelayMs: 1 });
+    const blockUntil = Date.now() + 1100; // longer than the 1 s sampling interval
+    while (Date.now() < blockUntil) {
+      // Busy-wait to block the event loop.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    const response = await submit(instance);
+    expect(response.statusCode).toBe(503);
+    expect(response.headers['retry-after']).toBe('1');
+    expect((await instance.inject({ url: '/health' })).statusCode).toBe(200);
   });
 
   it('returns 503 when a dependency is unavailable', async () => {

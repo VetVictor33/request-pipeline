@@ -11,8 +11,10 @@ const envSchema = z.object({
   REDIS_URL: z.url(),
   JWT_SECRET: z.string().min(32),
   TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
-  RATE_LIMIT_CAPACITY: z.coerce.number().int().positive().default(100),
-  RATE_LIMIT_REFILL_PER_SECOND: z.coerce.number().positive().default(50),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(1000),
+  PRESSURE_MAX_EVENT_LOOP_DELAY_MS: z.coerce.number().int().nonnegative().default(1000),
+  PRESSURE_MAX_EVENT_LOOP_UTILIZATION: z.coerce.number().min(0).max(1).default(0.98),
   BODY_LIMIT_BYTES: z.coerce.number().int().positive().default(65536),
 });
 

@@ -6,21 +6,28 @@
 ## Context
 
 The API must protect itself and the database from bursts, both from a single client and in total.
+Established Fastify plugins cover both concerns, so no custom implementation is written.
 
 ## Decision
 
-- **Per-client rate limiting with a token bucket in Redis,** evaluated atomically by a Lua script
-  that uses the Redis clock, so every API instance shares the same limits. Over the limit, the API
-  answers `429` with `Retry-After`. Capacity and refill rate come from `RATE_LIMIT_CAPACITY` and
-  `RATE_LIMIT_REFILL_PER_SECOND`.
-- **The limiter fails open:** if Redis is unreachable, requests are let through and a warning is
-  logged. Accepting requests matters more than enforcing quotas, and the backpressure below still
-  protects the database.
-- **Backpressure with `503` and `Retry-After`,** checked before authentication and body parsing:
-  - when more than `DB_POOL_MAX_WAITING` callers are queued for a database connection;
-  - when no connection is obtained within `DB_CONNECTION_TIMEOUT_MS` (database down or saturated).
+- **Per-client rate limiting with `@fastify/rate-limit`,** storing counters in Redis so every API
+  instance shares the same limits (the plugin updates them atomically with a Lua script). It runs
+  after authentication and is keyed by client id. Over the limit, the API answers `429` with
+  `Retry-After` and `x-ratelimit-*` headers. Limits come from `RATE_LIMIT_MAX` per
+  `RATE_LIMIT_WINDOW_MS`. The plugin uses a fixed window, so a client can briefly reach twice the
+  rate across a window boundary; that is acceptable here.
+- **The limiter fails open** (`skipOnError`): if Redis is unreachable, requests are let through.
+  Accepting requests matters more than enforcing quotas, and backpressure still protects the system.
+- **Backpressure with `503` and `Retry-After`** from two sources:
+  - **Process saturation,** with `@fastify/under-pressure`: event-loop delay above
+    `PRESSURE_MAX_EVENT_LOOP_DELAY_MS` or event-loop utilization above
+    `PRESSURE_MAX_EVENT_LOOP_UTILIZATION`. `/health` is exempt, so a busy instance is not killed by
+    its orchestrator.
+  - **Database saturation,** which the plugin cannot see: more than `DB_POOL_MAX_WAITING` callers
+    queued for a connection, or no connection within `DB_CONNECTION_TIMEOUT_MS`.
 
 ## Consequences
 
-- Load shedding happens early and cheaply, before any work is done.
+- Load is shed early and cheaply, before authentication and body parsing for database saturation.
+- Thresholds are initial guesses, to be tuned with the load tests of Phase 8.
 - Backpressure on outbox backlog needs the relay, so it moves to Phase 2.

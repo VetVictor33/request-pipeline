@@ -57,6 +57,7 @@ Check an item off in the same PR that delivers it.
 
 ## Phase 7 — Security
 
+- [ ] Client authentication through an identity provider (Keycloak locally, Cognito on AWS), replacing the API's own token endpoint
 - [ ] TLS everywhere and mTLS between services
 - [ ] Encryption at rest (KMS) and field-level encryption for sensitive data
 - [ ] Secrets in Secrets Manager (nothing in code or `.env`)

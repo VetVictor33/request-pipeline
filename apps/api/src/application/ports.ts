@@ -65,15 +65,6 @@ export interface TokenService {
   verify(token: string): Promise<string | undefined>;
 }
 
-export interface RateLimitDecision {
-  readonly allowed: boolean;
-  readonly retryAfterSeconds: number;
-}
-
-export interface RateLimiter {
-  consume(key: string): Promise<RateLimitDecision>;
-}
-
 export interface CapacityProbe {
   /** True when the service should shed load instead of accepting more work. */
   isOverloaded(): boolean;

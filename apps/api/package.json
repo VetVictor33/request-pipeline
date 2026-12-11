@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "@fastify/formbody": "^9.0.2",
+    "@fastify/rate-limit": "^11.3.0",
     "@fastify/swagger": "^9.10.0",
+    "@fastify/under-pressure": "^9.2.2",
     "@request-pipeline/database": "^0.0.0",
     "@request-pipeline/domain": "^0.0.0",
     "fastify": "^5.12.8",

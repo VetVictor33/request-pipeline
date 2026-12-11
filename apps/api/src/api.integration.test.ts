@@ -165,8 +165,8 @@ describe('ingestion API', () => {
     expect(await count('requests', 'id = $1', [requestId])).toBe(0);
   });
 
-  it('rate limits each client with a token bucket in Redis', async () => {
-    const app = await startApi({ RATE_LIMIT_CAPACITY: '2', RATE_LIMIT_REFILL_PER_SECOND: '0.5' });
+  it('rate limits each client with counters in Redis', async () => {
+    const app = await startApi({ RATE_LIMIT_MAX: '2', RATE_LIMIT_WINDOW_MS: '60000' });
     const token = await accessToken(app, await registerClient('limited'));
 
     const statuses = [];

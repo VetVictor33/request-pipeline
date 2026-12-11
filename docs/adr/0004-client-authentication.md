@@ -21,7 +21,10 @@ an identity provider (e.g. Keycloak) or having the API issue tokens itself.
 
 ## Consequences
 
-- No identity provider to run locally. The `TokenService` port allows moving to an external provider
-  or to asymmetric keys (needed once other services must verify tokens) without touching use cases.
+- No identity provider to run locally, and Phase 1 stays small. The trade-off is that a hand-built
+  authorization server lives in the codebase until Phase 7.
+- In Phase 7, client authentication moves to an identity provider (Keycloak locally, Cognito on
+  AWS), and the API only verifies tokens with its public keys. The `TokenService` port keeps that
+  change out of the use cases; the token endpoint, `clients` table and CLI are then removed.
 - Token revocation, secret rotation and brute-force protection on the token endpoint are not covered
-  yet; they belong to Phase 7 (security).
+  until then.

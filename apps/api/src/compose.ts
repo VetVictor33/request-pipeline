@@ -6,7 +6,6 @@ import { PgClientRepository } from './adapters/outbound/postgres/pg-client-repos
 import { PgIngestionStore } from './adapters/outbound/postgres/pg-ingestion-store.js';
 import { PgRequestReader } from './adapters/outbound/postgres/pg-request-reader.js';
 import { PoolCapacityProbe } from './adapters/outbound/postgres/pool-capacity-probe.js';
-import { TokenBucketRateLimiter } from './adapters/outbound/redis/token-bucket-rate-limiter.js';
 import { JwtTokenService } from './adapters/outbound/security/jwt-token-service.js';
 import { ScryptSecretHasher } from './adapters/outbound/security/scrypt-secret-hasher.js';
 import { GetRequestStatus } from './application/get-request-status.js';
@@ -25,6 +24,7 @@ export async function composeApi(config: Config): Promise<FastifyInstance> {
   // Fail fast instead of queueing commands while Redis is unreachable; the rate limiter fails open.
   const redis = new Redis(config.REDIS_URL, {
     enableOfflineQueue: false,
+    connectTimeout: 500,
     maxRetriesPerRequest: 1,
     commandTimeout: 500,
   });
@@ -42,13 +42,18 @@ export async function composeApi(config: Config): Promise<FastifyInstance> {
       getRequestStatus: new GetRequestStatus(new PgRequestReader(pool)),
       issueToken: new IssueToken(new PgClientRepository(pool), new ScryptSecretHasher(), tokens),
       tokens,
-      rateLimiter: new TokenBucketRateLimiter(redis, {
-        capacity: config.RATE_LIMIT_CAPACITY,
-        refillPerSecond: config.RATE_LIMIT_REFILL_PER_SECOND,
-      }),
       capacity: new PoolCapacityProbe(pool, config.DB_POOL_MAX_WAITING),
+      rateLimitRedis: redis,
     },
-    { logLevel: config.LOG_LEVEL, bodyLimitBytes: config.BODY_LIMIT_BYTES },
+    {
+      logLevel: config.LOG_LEVEL,
+      bodyLimitBytes: config.BODY_LIMIT_BYTES,
+      rateLimit: { max: config.RATE_LIMIT_MAX, windowMs: config.RATE_LIMIT_WINDOW_MS },
+      pressure: {
+        maxEventLoopDelayMs: config.PRESSURE_MAX_EVENT_LOOP_DELAY_MS,
+        maxEventLoopUtilization: config.PRESSURE_MAX_EVENT_LOOP_UTILIZATION,
+      },
+    },
   );
   redis.on('error', (error) => {
     app.log.warn({ err: error }, 'redis connection error');

@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { CapacityProbe, RateLimiter, TokenService } from '../../../application/ports.js';
+import type { CapacityProbe, TokenService } from '../../../application/ports.js';
 import { problem, sendProblem } from './problem.js';
 
 declare module 'fastify' {
@@ -36,24 +36,5 @@ export function authenticate(tokens: TokenService) {
       return;
     }
     request.clientId = clientId;
-  };
-}
-
-/** Per-client rate limit. Fails open: if the limiter is down, requests are let through and logged. */
-export function rateLimit(limiter: RateLimiter) {
-  return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    let decision;
-    try {
-      decision = await limiter.consume(request.clientId);
-    } catch (error) {
-      request.log.warn({ err: error }, 'rate limiter unavailable, allowing request');
-      return;
-    }
-    if (!decision.allowed) {
-      await sendProblem(
-        reply.header('retry-after', String(Math.max(1, decision.retryAfterSeconds))),
-        problem(429, 'Rate limit exceeded.'),
-      );
-    }
   };
 }
