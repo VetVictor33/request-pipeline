@@ -1,4 +1,4 @@
-import { REQUEST_RECEIVED } from '@request-pipeline/domain';
+import { PAYOUT_RESERVED, REQUEST_RECEIVED } from '@request-pipeline/domain';
 import { z } from 'zod';
 
 /**
@@ -7,6 +7,7 @@ import { z } from 'zod';
  */
 export const eventDataSchemas = {
   [REQUEST_RECEIVED]: z.object({ requestId: z.uuid() }),
+  [PAYOUT_RESERVED]: z.object({ requestId: z.uuid() }),
 } as const;
 
 export type KnownEventType = keyof typeof eventDataSchemas;

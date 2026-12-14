@@ -1,6 +1,8 @@
 export interface PendingEvent {
   readonly id: string;
   readonly type: string;
+  /** Service that produced the event, e.g. `request-pipeline/api`. */
+  readonly source: string;
   readonly payload: unknown;
   readonly createdAt: Date;
 }

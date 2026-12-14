@@ -29,11 +29,11 @@ Check an item off in the same PR that delivers it.
 
 ## Phase 3 — Transactional processing
 
-- [ ] Transactions and isolation levels, with concurrency tests
-- [ ] Optimistic and pessimistic locking
-- [ ] Idempotent consumer (inbox table)
-- [ ] Saga with compensation for operations spanning multiple services
-- [ ] Versioned migrations
+- [x] Transactions and isolation levels, with concurrency tests
+- [x] Optimistic and pessimistic locking
+- [x] Idempotent consumer (inbox table)
+- [x] Saga with compensation for operations spanning multiple services
+- [x] Versioned migrations
 
 ## Phase 4 — Client notification
 
@@ -47,6 +47,7 @@ Check an item off in the same PR that delivers it.
 - [ ] Dedicated log database: errors, masked payloads and stack traces
 - [ ] Append-only, tamper-evident audit trail (hash chain)
 - [ ] PII masking in logs and retention policy
+- [ ] Retention jobs for published outbox events and processed inbox messages
 
 ## Phase 6 — Observability
 
@@ -74,6 +75,8 @@ Check an item off in the same PR that delivers it.
 
 ## Phase 9 — Resilience
 
+- [ ] Dockerfiles and app services in Docker Compose
+- [ ] Saga timeout: query the provider, then capture or compensate payouts stuck in `reserved`
 - [ ] Circuit breaker, timeouts and bulkhead
 - [ ] Chaos tests: kill worker, broker and database mid-processing
 - [ ] Prove that no request is lost and none is duplicated

@@ -6,9 +6,10 @@ export * from './rabbitmq/rabbitmq-consumer.js';
 export * from './rabbitmq/rabbitmq-publisher.js';
 export {
   EVENTS_EXCHANGE,
+  PAYOUT_RESERVED_SUBSCRIPTION,
+  REQUEST_RECEIVED_SUBSCRIPTION,
   SUBSCRIPTIONS,
   UNROUTED_QUEUE,
-  WORKER_SUBSCRIPTION,
   deadLetterQueue,
   retryQueue,
   type Subscription,

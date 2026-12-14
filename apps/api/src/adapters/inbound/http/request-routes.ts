@@ -87,6 +87,7 @@ export function requestRoutes(
           requestId: found.id,
           type: found.type,
           status: found.status,
+          ...(found.failureReason && { failureReason: found.failureReason }),
           createdAt: found.createdAt.toISOString(),
           updatedAt: found.updatedAt.toISOString(),
         };

@@ -9,7 +9,7 @@ import { PermanentError, type MessageHandler } from '../ports.js';
 import { listDeadLetters, replayDeadLetters } from './dead-letters.js';
 import { RabbitMqConsumer } from './rabbitmq-consumer.js';
 import { RabbitMqPublisher } from './rabbitmq-publisher.js';
-import { deadLetterQueue, UNROUTED_QUEUE, WORKER_SUBSCRIPTION } from './topology.js';
+import { deadLetterQueue, UNROUTED_QUEUE, REQUEST_RECEIVED_SUBSCRIPTION } from './topology.js';
 
 let rabbit: StartedRabbitMQContainer;
 let url: string;
@@ -26,8 +26,8 @@ afterEach(async () => {
   const connection = await rawConnect(url);
   const channel = await connection.createChannel();
   for (const queue of [
-    WORKER_SUBSCRIPTION.queue,
-    deadLetterQueue(WORKER_SUBSCRIPTION.queue),
+    REQUEST_RECEIVED_SUBSCRIPTION.queue,
+    deadLetterQueue(REQUEST_RECEIVED_SUBSCRIPTION.queue),
     UNROUTED_QUEUE,
   ]) {
     await channel.purgeQueue(queue).catch(() => undefined);
@@ -58,7 +58,7 @@ function event(id: string, type = 'request.received.v1'): CloudEvent {
 }
 
 async function startConsumer(handler: MessageHandler, prefetch = 10): Promise<RabbitMqConsumer> {
-  const consumer = new RabbitMqConsumer(broker(), WORKER_SUBSCRIPTION, {
+  const consumer = new RabbitMqConsumer(broker(), REQUEST_RECEIVED_SUBSCRIPTION, {
     prefetch,
     retryDelaysMs: [50, 100, 150],
     jitterRatio: 0.2,
@@ -103,7 +103,7 @@ describe('RabbitMQ consumer', () => {
     await expect.poll(() => calls, { timeout: 5000 }).toBe(3);
     await sleep(300);
     expect(calls).toBe(3);
-    expect(await queueDepth(deadLetterQueue(WORKER_SUBSCRIPTION.queue))).toBe(0);
+    expect(await queueDepth(deadLetterQueue(REQUEST_RECEIVED_SUBSCRIPTION.queue))).toBe(0);
   });
 
   it('dead-letters a message once its retries run out, with the reason', async () => {
@@ -114,11 +114,13 @@ describe('RabbitMQ consumer', () => {
     });
     await publish(event('doomed'));
     await expect
-      .poll(() => queueDepth(deadLetterQueue(WORKER_SUBSCRIPTION.queue)), { timeout: 5000 })
+      .poll(() => queueDepth(deadLetterQueue(REQUEST_RECEIVED_SUBSCRIPTION.queue)), {
+        timeout: 5000,
+      })
       .toBe(1);
     expect(calls).toBe(4); // first attempt + 3 retries
 
-    expect(await listDeadLetters(url, WORKER_SUBSCRIPTION.queue)).toEqual([
+    expect(await listDeadLetters(url, REQUEST_RECEIVED_SUBSCRIPTION.queue)).toEqual([
       expect.objectContaining({ messageId: 'doomed', retries: 3, error: 'still broken' }),
     ]);
   });
@@ -130,7 +132,9 @@ describe('RabbitMQ consumer', () => {
       return Promise.reject(new PermanentError('unknown version'));
     });
     await publish(event('bad-version', 'request.received.v9'));
-    await expect.poll(() => queueDepth(deadLetterQueue(WORKER_SUBSCRIPTION.queue))).toBe(1);
+    await expect
+      .poll(() => queueDepth(deadLetterQueue(REQUEST_RECEIVED_SUBSCRIPTION.queue)))
+      .toBe(1);
     expect(calls).toBe(1);
   });
 
@@ -141,7 +145,9 @@ describe('RabbitMQ consumer', () => {
     channel.publish('events', 'request.received.v1', Buffer.from('not json'), { persistent: true });
     await channel.waitForConfirms();
     await connection.close();
-    await expect.poll(() => queueDepth(deadLetterQueue(WORKER_SUBSCRIPTION.queue))).toBe(1);
+    await expect
+      .poll(() => queueDepth(deadLetterQueue(REQUEST_RECEIVED_SUBSCRIPTION.queue)))
+      .toBe(1);
   });
 
   it('replays dead letters back to the consumer', async () => {
@@ -153,12 +159,16 @@ describe('RabbitMQ consumer', () => {
       return Promise.resolve();
     });
     await publish(event('replay-me'), event('leave-me'));
-    await expect.poll(() => queueDepth(deadLetterQueue(WORKER_SUBSCRIPTION.queue))).toBe(2);
+    await expect
+      .poll(() => queueDepth(deadLetterQueue(REQUEST_RECEIVED_SUBSCRIPTION.queue)))
+      .toBe(2);
 
     fail = false; // "the bug is fixed"
-    expect(await replayDeadLetters(url, WORKER_SUBSCRIPTION.queue, new Set(['replay-me']))).toBe(1);
+    expect(
+      await replayDeadLetters(url, REQUEST_RECEIVED_SUBSCRIPTION.queue, new Set(['replay-me'])),
+    ).toBe(1);
     await expect.poll(() => succeeded).toEqual(['replay-me']);
-    expect(await queueDepth(deadLetterQueue(WORKER_SUBSCRIPTION.queue))).toBe(1);
+    expect(await queueDepth(deadLetterQueue(REQUEST_RECEIVED_SUBSCRIPTION.queue))).toBe(1);
   });
 
   it('never holds more unacknowledged messages than the prefetch', async () => {
@@ -171,14 +181,16 @@ describe('RabbitMQ consumer', () => {
       inFlight--;
     }, 2);
     await publish(...Array.from({ length: 8 }, (_, i) => event(`p${String(i)}`)));
-    await expect.poll(() => queueDepth(WORKER_SUBSCRIPTION.queue), { timeout: 5000 }).toBe(0);
+    await expect
+      .poll(() => queueDepth(REQUEST_RECEIVED_SUBSCRIPTION.queue), { timeout: 5000 })
+      .toBe(0);
     await sleep(100);
     expect(maxInFlight).toBe(2);
   });
 
   it('redelivers an unacknowledged message when its consumer dies', async () => {
     const firstBroker = connect(url);
-    const crashing = new RabbitMqConsumer(firstBroker, WORKER_SUBSCRIPTION, {
+    const crashing = new RabbitMqConsumer(firstBroker, REQUEST_RECEIVED_SUBSCRIPTION, {
       prefetch: 1,
       retryDelaysMs: [],
       jitterRatio: 0,

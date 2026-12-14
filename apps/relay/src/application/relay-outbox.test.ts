@@ -26,6 +26,7 @@ class FakeOutbox implements OutboxStore {
 const pending = (id: string): PendingEvent => ({
   id,
   type: 'request.received.v1',
+  source: 'request-pipeline/api',
   payload: { requestId: id },
   createdAt: new Date('2026-12-11T00:00:00Z'),
 });

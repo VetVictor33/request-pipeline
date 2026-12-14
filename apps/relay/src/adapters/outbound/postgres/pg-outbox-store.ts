@@ -4,6 +4,7 @@ import type { OutboxBatch, OutboxStore, PendingEvent } from '../../../applicatio
 interface OutboxRow {
   id: string;
   type: string;
+  source: string;
   payload: unknown;
   created_at: Date;
 }
@@ -21,7 +22,7 @@ class PgOutboxBatch implements OutboxBatch {
 
   async claim(limit: number): Promise<readonly PendingEvent[]> {
     const result = await this.client.query<OutboxRow>(
-      `SELECT id, type, payload, created_at FROM outbox_events
+      `SELECT id, type, source, payload, created_at FROM outbox_events
        WHERE published_at IS NULL
        ORDER BY created_at
        LIMIT $1
@@ -31,6 +32,7 @@ class PgOutboxBatch implements OutboxBatch {
     return result.rows.map((row) => ({
       id: row.id,
       type: row.type,
+      source: row.source,
       payload: row.payload,
       createdAt: row.created_at,
     }));

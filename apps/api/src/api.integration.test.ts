@@ -49,7 +49,13 @@ async function accessToken(app: FastifyInstance, credentials: ClientCredentials)
   return response.json<{ access_token: string }>().access_token;
 }
 
-const body = { type: 'payment.capture', payload: { amount: 100 }, callbackUrl: 'https://e.com/h' };
+const payout = {
+  accountId: '01900000-0000-7000-8000-00000000000a',
+  amount: 100,
+  currency: 'BRL',
+  destination: 'pix:a',
+};
+const body = { type: 'payout', payload: payout, callbackUrl: 'https://e.com/h' };
 
 function submit(app: FastifyInstance, token: string, key: string, payload: object = body) {
   return app.inject({
@@ -102,7 +108,7 @@ describe('ingestion API', () => {
       url: `/requests/${requestId}`,
       headers: { authorization: `Bearer ${token}` },
     });
-    expect(status.json()).toMatchObject({ requestId, status: 'received', type: 'payment.capture' });
+    expect(status.json()).toMatchObject({ requestId, status: 'received', type: 'payout' });
   });
 
   it('processes concurrent retries of the same key exactly once', async () => {
@@ -128,7 +134,8 @@ describe('ingestion API', () => {
 
     expect((await submit(app, token, 'reuse-1')).statusCode).toBe(202);
     expect(
-      (await submit(app, token, 'reuse-1', { ...body, payload: { amount: 1 } })).statusCode,
+      (await submit(app, token, 'reuse-1', { ...body, payload: { ...payout, amount: 1 } }))
+        .statusCode,
     ).toBe(422);
   });
 

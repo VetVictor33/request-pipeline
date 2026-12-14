@@ -2,6 +2,8 @@
 
 Case study: a distributed system that receives a high volume of requests, queues them, processes each one in a transaction and notifies the client of the result.
 
+The requests are **payouts**: a client asks to send money from one of its accounts to an external destination, through a payout provider.
+
 ## Requirements that drive the architecture
 
 | #   | Requirement                         | Architectural consequence                                                                                                                     |
@@ -23,6 +25,7 @@ flowchart LR
     R --> Q[[Broker]]
     Q --> W[Workers]
     W -->|tx: processing| DB
+    W -->|Idempotency-Key| P[Payout provider]
     W -->|retries exhausted| DLQ[[DLQ]]
     W --> N[Notifier]
     N -->|HMAC-signed webhook| C
@@ -36,7 +39,7 @@ flowchart LR
 2. The API authenticates, validates the schema and writes the request **and** the outbox event **in the same transaction**.
 3. The API returns `202 Accepted` with the `requestId` (status available at `GET /requests/{id}`).
 4. The relay publishes the outbox event to the broker.
-5. The worker consumes it, drops duplicates (inbox/dedup) and processes it in a transaction. On error it rolls back and retries with backoff. Once retries are exhausted, the message goes to the DLQ.
+5. The worker consumes it, drops duplicates (inbox/dedup) and processes it as a saga of local transactions: hold the funds, call the payout provider, then capture the funds or release them (compensation). On error a step rolls back and retries with backoff. Once retries are exhausted, the message goes to the DLQ.
 6. The notifier informs the client through a signed webhook, with its own retries.
 7. Every step emits logs, metrics and a trace linked by the same `correlationId`.
 
@@ -69,16 +72,20 @@ npm run build
 npm run compose:up      # PostgreSQL, Redis and RabbitMQ
 npm run db:migrate
 npm run client:create -w @request-pipeline/api -- "my client"   # prints client id and secret
+npm run account:create -w @request-pipeline/worker -- <clientId> BRL 100000   # prints account id
 npm start -w @request-pipeline/api      # http://localhost:3000
 npm start -w @request-pipeline/relay    # outbox → RabbitMQ
-npm start -w @request-pipeline/worker   # RabbitMQ → processing
+npm start -w @request-pipeline/worker   # RabbitMQ → payout saga
+npm start -w @request-pipeline/payout-provider   # simulated external provider, :4000
 npm test                # unit, integration and end-to-end tests (need Docker and a build)
 ```
 
 - API contract: `GET /openapi.json`.
 - RabbitMQ management UI: http://localhost:15672 (credentials in `.env`).
-- Dead-letter queue: `npm run dlq -w @request-pipeline/worker -- list`, then `replay --all` or
-  `replay <messageId>`.
+- Dead-letter queues, one per worker queue: `npm run dlq -w @request-pipeline/worker -- <queue> list`,
+  then `replay --all` or `replay <messageId>`.
+- Payout provider failures: set `PROVIDER_FAILURE_RATE` (0 to 1) to make it lose responses and
+  watch the worker retry without paying twice.
 
 Other scripts are listed in [package.json](package.json).
 

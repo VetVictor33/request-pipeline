@@ -13,13 +13,27 @@ export interface Subscription {
   readonly bindings: readonly string[];
 }
 
-/** Single definition of who listens to what. Producers and consumers both declare it. */
-export const WORKER_SUBSCRIPTION: Subscription = {
+// Single definition of who listens to what. Producers and consumers both declare it.
+
+/** Worker step 1: validate the request and reserve funds (database only, fast). */
+export const REQUEST_RECEIVED_SUBSCRIPTION: Subscription = {
   queue: 'worker.request-received',
   bindings: ['request.received.*'],
 };
 
-export const SUBSCRIPTIONS: readonly Subscription[] = [WORKER_SUBSCRIPTION];
+/**
+ * Worker step 2: call the payout provider and settle. Its own queue, so slow or failing provider
+ * calls retry and dead-letter on their own without holding back step 1.
+ */
+export const PAYOUT_RESERVED_SUBSCRIPTION: Subscription = {
+  queue: 'worker.payout-reserved',
+  bindings: ['payout.reserved.*'],
+};
+
+export const SUBSCRIPTIONS: readonly Subscription[] = [
+  REQUEST_RECEIVED_SUBSCRIPTION,
+  PAYOUT_RESERVED_SUBSCRIPTION,
+];
 
 export const deadLetterQueue = (queue: string): string => `${queue}.dlq`;
 export const retryQueue = (queue: string, attempt: number): string =>
