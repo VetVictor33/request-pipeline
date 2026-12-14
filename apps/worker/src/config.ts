@@ -5,6 +5,10 @@ const envSchema = z.object({
   LOG_LEVEL: logLevelSchema,
   DATABASE_URL: z.url(),
   RABBITMQ_URL: z.url(),
+  PAYOUT_PROVIDER_URL: z.url(),
+  /** After this, the call counts as failed and is retried (with the same idempotency key). */
+  PAYOUT_PROVIDER_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
+  /** Messages each consumer (one per saga step) handles at the same time. */
   WORKER_PREFETCH: z.coerce.number().int().positive().default(10),
   /** Comma-separated delays before each retry, e.g. "1000,5000,25000" (3 retries). */
   WORKER_RETRY_DELAYS_MS: z

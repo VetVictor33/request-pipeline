@@ -1,4 +1,9 @@
-import { REQUEST_STATUSES } from '@request-pipeline/domain';
+import {
+  FAILURE_REASONS,
+  PAYOUT,
+  payoutPayloadSchema,
+  REQUEST_STATUSES,
+} from '@request-pipeline/domain';
 import { z } from 'zod';
 
 /** RFC 9457 problem details, used for every error response except the OAuth2 token endpoint. */
@@ -22,15 +27,19 @@ export const submitRequestHeaders = z.object({
     ),
 });
 
+const callbackUrl = z.url({ protocol: /^https?$/ }).describe('Webhook that receives the result.');
+
+/** One entry per request type; `type` selects which payload schema applies. */
 export const submitRequestBody = z
-  .object({
-    type: z
-      .string()
-      .regex(/^[a-z][a-z0-9._-]{0,99}$/)
-      .describe('Request type, e.g. "payment.capture".'),
-    payload: z.record(z.string(), z.unknown()),
-    callbackUrl: z.url({ protocol: /^https?$/ }).describe('Webhook that receives the result.'),
-  })
+  .discriminatedUnion('type', [
+    z
+      .object({
+        type: z.literal(PAYOUT).describe('Send money from one of your accounts.'),
+        payload: payoutPayloadSchema,
+        callbackUrl,
+      })
+      .meta({ id: 'PayoutRequest' }),
+  ])
   .meta({ id: 'SubmitRequest' });
 
 export const acceptedResponse = z
@@ -47,6 +56,7 @@ export const requestStatusResponse = z
     requestId: z.uuid(),
     type: z.string(),
     status: z.enum(REQUEST_STATUSES),
+    failureReason: z.enum(FAILURE_REASONS).optional().describe('Present when status is failed.'),
     createdAt: z.iso.datetime(),
     updatedAt: z.iso.datetime(),
   })

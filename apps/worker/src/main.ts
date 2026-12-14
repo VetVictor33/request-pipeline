@@ -1,36 +1,69 @@
 import { createPool } from '@request-pipeline/database';
-import { connectBroker, RabbitMqConsumer, WORKER_SUBSCRIPTION } from '@request-pipeline/messaging';
+import {
+  connectBroker,
+  PAYOUT_RESERVED_SUBSCRIPTION,
+  RabbitMqConsumer,
+  REQUEST_RECEIVED_SUBSCRIPTION,
+  type Subscription,
+} from '@request-pipeline/messaging';
 import { pino } from 'pino';
-import { eventHandler } from './adapters/inbound/messaging/event-handler.js';
-import { PgRequestStatusStore } from './adapters/outbound/postgres/pg-request-status-store.js';
-import { ProcessRequest } from './application/process-request.js';
+import {
+  payoutReservedHandler,
+  requestReceivedHandler,
+} from './adapters/inbound/messaging/event-handler.js';
+import { HttpPayoutProvider } from './adapters/outbound/http/http-payout-provider.js';
+import { PgPayoutStore } from './adapters/outbound/postgres/pg-payout-store.js';
+import { ExecutePayout } from './application/execute-payout.js';
+import { StartPayout } from './application/start-payout.js';
 import { loadConfig } from './config.js';
 
 const config = loadConfig();
 const logger = pino({ name: 'worker', level: config.LOG_LEVEL });
+const subscriptions = [REQUEST_RECEIVED_SUBSCRIPTION, PAYOUT_RESERVED_SUBSCRIPTION];
 const pool = createPool(
   config.DATABASE_URL,
   (error) => {
     logger.warn({ err: error }, 'idle database connection failed');
   },
-  { max: config.WORKER_PREFETCH },
+  // One connection per message in flight. Step 2 holds none while waiting on the provider.
+  { max: config.WORKER_PREFETCH * subscriptions.length },
 );
 const broker = connectBroker(config.RABBITMQ_URL);
 broker.on('disconnect', ({ err }) => {
   logger.warn({ err }, 'broker disconnected');
 });
 
-const consumer = new RabbitMqConsumer(broker, WORKER_SUBSCRIPTION, {
-  prefetch: config.WORKER_PREFETCH,
-  retryDelaysMs: config.WORKER_RETRY_DELAYS_MS,
-  jitterRatio: config.WORKER_RETRY_JITTER,
-  onError: (error, context) => {
-    logger.warn({ err: error, ...context }, 'message failed');
-  },
-});
-await consumer.start(eventHandler(new ProcessRequest(new PgRequestStatusStore(pool))));
+const store = new PgPayoutStore(pool);
+const provider = new HttpPayoutProvider(
+  config.PAYOUT_PROVIDER_URL,
+  config.PAYOUT_PROVIDER_TIMEOUT_MS,
+);
+
+function consumer(subscription: Subscription): RabbitMqConsumer {
+  return new RabbitMqConsumer(broker, subscription, {
+    prefetch: config.WORKER_PREFETCH,
+    retryDelaysMs: config.WORKER_RETRY_DELAYS_MS,
+    jitterRatio: config.WORKER_RETRY_JITTER,
+    onError: (error, context) => {
+      logger.warn({ err: error, ...context }, 'message failed');
+    },
+  });
+}
+
+const reserve = consumer(REQUEST_RECEIVED_SUBSCRIPTION);
+const execute = consumer(PAYOUT_RESERVED_SUBSCRIPTION);
+await reserve.start(
+  requestReceivedHandler(new StartPayout(store), (result, event) => {
+    logger.info({ ...result, eventId: event.id, step: 'start-payout' }, 'message processed');
+  }),
+);
+await execute.start(
+  payoutReservedHandler(new ExecutePayout(store, provider), (result, event) => {
+    logger.info({ ...result, eventId: event.id, step: 'execute-payout' }, 'message processed');
+  }),
+);
 logger.info(
-  { queue: WORKER_SUBSCRIPTION.queue, prefetch: config.WORKER_PREFETCH },
+  { queues: subscriptions.map((s) => s.queue), prefetch: config.WORKER_PREFETCH },
   'worker started',
 );
 
@@ -38,8 +71,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     logger.info({ signal }, 'shutting down');
     // Stop taking messages, let in-flight ones finish (and ack), then close connections.
-    consumer
-      .stop()
+    Promise.all([reserve.stop(), execute.stop()])
       .then(() => broker.close())
       .then(() => pool.end())
       .then(

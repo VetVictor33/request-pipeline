@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=../../.env dist/main.js",
-    "dlq": "node --env-file-if-exists=../../.env dist/cli/dlq.js"
+    "dlq": "node --env-file-if-exists=../../.env dist/cli/dlq.js",
+    "account:create": "node --env-file-if-exists=../../.env dist/cli/create-account.js"
   },
   "dependencies": {
     "@request-pipeline/config": "^0.0.0",

@@ -1,13 +1,11 @@
 import type { CloudEvent, MessagePublisher } from '@request-pipeline/messaging';
 import type { OutboxStore, PendingEvent } from './ports.js';
 
-export const EVENT_SOURCE = 'request-pipeline/api';
-
 export function toCloudEvent(event: PendingEvent): CloudEvent {
   return {
     specversion: '1.0',
     id: event.id,
-    source: EVENT_SOURCE,
+    source: event.source,
     type: event.type,
     time: event.createdAt.toISOString(),
     datacontenttype: 'application/json',

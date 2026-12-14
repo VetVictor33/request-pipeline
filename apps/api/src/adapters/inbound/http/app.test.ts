@@ -70,12 +70,19 @@ afterEach(async () => {
   await app?.close();
 });
 
+const payout = {
+  accountId: '01900000-0000-7000-8000-00000000000a',
+  amount: 1,
+  currency: 'BRL',
+  destination: 'pix:a',
+};
+
 const submit = (instance: FastifyInstance, headers: Record<string, string> = {}) =>
   instance.inject({
     method: 'POST',
     url: '/requests',
     headers: { authorization: 'Bearer token-client-a', 'idempotency-key': 'k1', ...headers },
-    payload: { type: 'payment.capture', payload: { amount: 1 }, callbackUrl: 'https://e.com/h' },
+    payload: { type: 'payout', payload: payout, callbackUrl: 'https://e.com/h' },
   });
 
 describe('POST /oauth/token', () => {
@@ -242,9 +249,32 @@ describe('POST /requests', () => {
       method: 'POST',
       url: '/requests',
       headers: { authorization: 'Bearer token-client-a' },
-      payload: { type: 'a', payload: {}, callbackUrl: 'https://e.com' },
+      payload: { type: 'payout', payload: payout, callbackUrl: 'https://e.com' },
     });
     expect(response.statusCode).toBe(400);
+  });
+
+  it.each([
+    ['an unknown type', { type: 'refund', payload: payout, callbackUrl: 'https://e.com' }],
+    [
+      'an invalid payout',
+      { type: 'payout', payload: { ...payout, amount: 0 }, callbackUrl: 'https://e.com' },
+    ],
+    [
+      'a lowercase currency',
+      { type: 'payout', payload: { ...payout, currency: 'brl' }, callbackUrl: 'https://e.com' },
+    ],
+  ])('rejects %s with 400 before storing anything', async (_case, body) => {
+    const store = new InMemoryIngestionStore();
+    const instance = await build({ store });
+    const response = await instance.inject({
+      method: 'POST',
+      url: '/requests',
+      headers: { authorization: 'Bearer token-client-a', 'idempotency-key': 'k1' },
+      payload: body,
+    });
+    expect(response.statusCode).toBe(400);
+    expect(store.requests.size).toBe(0);
   });
 
   it('rejects bodies over the size limit with 413', async () => {
@@ -253,7 +283,11 @@ describe('POST /requests', () => {
       method: 'POST',
       url: '/requests',
       headers: { authorization: 'Bearer token-client-a', 'idempotency-key': 'big' },
-      payload: { type: 'a', payload: { blob: 'x'.repeat(2048) }, callbackUrl: 'https://e.com' },
+      payload: {
+        type: 'payout',
+        payload: { ...payout, destination: 'x'.repeat(2048) },
+        callbackUrl: 'https://e.com',
+      },
     });
     expect(response.statusCode).toBe(413);
   });
@@ -276,5 +310,27 @@ describe('GET /requests/:id', () => {
     expect(own.statusCode).toBe(200);
     expect(own.json()).toMatchObject({ requestId, status: 'received' });
     expect(other.statusCode).toBe(404);
+  });
+
+  it('explains why a request failed', async () => {
+    const store = new InMemoryIngestionStore();
+    const instance = await build({ store });
+    const { requestId } = (await submit(instance)).json<{ requestId: string }>();
+    const stored = store.requests.get(requestId);
+    if (!stored) throw new Error('request not stored');
+    store.requests.set(requestId, {
+      ...stored,
+      status: 'failed',
+      failureReason: 'insufficient_funds',
+    });
+
+    const response = await instance.inject({
+      url: `/requests/${requestId}`,
+      headers: { authorization: 'Bearer token-client-a' },
+    });
+    expect(response.json()).toMatchObject({
+      status: 'failed',
+      failureReason: 'insufficient_funds',
+    });
   });
 });

@@ -1,3 +1,7 @@
+import type { FailureReason } from './payout.js';
+
+export * from './payout.js';
+
 export const REQUEST_STATUSES = ['received', 'processing', 'completed', 'failed'] as const;
 
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
@@ -14,6 +18,8 @@ export interface IngestedRequest {
   readonly payload: Readonly<Record<string, unknown>>;
   readonly callbackUrl: string;
   readonly status: RequestStatus;
+  /** Set only when `status` is `failed`. */
+  readonly failureReason?: FailureReason;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
