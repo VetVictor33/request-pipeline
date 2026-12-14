@@ -85,12 +85,24 @@ export async function withTransaction<T>(
 
 const migrationsDir = fileURLToPath(new URL('../migrations', import.meta.url));
 
-/** Applies every pending migration. */
-export async function migrate(databaseUrl: string): Promise<void> {
+export interface MigrateOptions {
+  /** `up` applies pending migrations; `down` reverts applied ones, newest first. Default `up`. */
+  direction?: 'up' | 'down';
+  /** How many migrations to apply or revert. Default: every pending one for `up`, one for `down`. */
+  count?: number;
+}
+
+/**
+ * Runs migrations in version order (the number prefix of each file). Applied versions are recorded in
+ * `pgmigrations`; a run fails if an applied file is missing or out of order.
+ */
+export async function migrate(databaseUrl: string, options: MigrateOptions = {}): Promise<void> {
+  const { direction = 'up', count = direction === 'up' ? Infinity : 1 } = options;
   await runner({
     databaseUrl,
     dir: migrationsDir,
-    direction: 'up',
+    direction,
+    count,
     migrationsTable: 'pgmigrations',
     log: () => undefined,
   });
